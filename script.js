@@ -86,26 +86,36 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
 
-    document.getElementById('contactForm').addEventListener('submit', function(e) {
+    document.getElementById('contactForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         
-        const formData = {
-            name: document.getElementById('name').value,
-            email: document.getElementById('email').value,
-            message: document.getElementById('message').value
-        };
-
         const submitBtn = this.querySelector('button[type="submit"]');
         const originalText = submitBtn.textContent;
         submitBtn.textContent = 'Sending...';
         submitBtn.disabled = true;
 
-        setTimeout(() => {
-            alert('Thank you for your message! I will get back to you soon.');
-            document.getElementById('contactForm').reset();
+        try {
+            const response = await fetch(this.action, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                body: new FormData(this)
+            });
+
+            if (response.ok) {
+                alert('Terima kasih! Pesan Anda telah terkirim. Saya akan menghubungi Anda segera.');
+                this.reset();
+            } else {
+                const errorMsg = await response.text();
+                console.error('Formspree error:', errorMsg);
+                alert('Terjadi kesalahan pengiriman. Harap periksa koneksi internet Anda atau coba lagi nanti.');
+            }
+        } catch (error) {
+            console.error('Network error:', error);
+            alert('Gagal terhubung ke server. Pastikan koneksi internet Anda aktif.');
+        } finally {
             submitBtn.textContent = originalText;
             submitBtn.disabled = false;
-        }, 1500);
+        }
     });
 
 
