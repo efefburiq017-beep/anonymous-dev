@@ -94,6 +94,9 @@ document.addEventListener('DOMContentLoaded', function() {
         submitBtn.textContent = 'Sending...';
         submitBtn.disabled = true;
 
+        // Update Formspree endpoint to https://formspree.io/f/xkjbqqjp
+        this.action = 'https://formspree.io/f/xkjbqqjp';
+
         try {
             const response = await fetch(this.action, {
                 method: 'POST',
@@ -101,13 +104,35 @@ document.addEventListener('DOMContentLoaded', function() {
                 body: new FormData(this)
             });
 
+            const statusCode = response.status;
+            console.log('Status HTTP:', statusCode);
+
             if (response.ok) {
                 alert('Terima kasih! Pesan Anda telah terkirim. Saya akan menghubungi Anda segera.');
                 this.reset();
             } else {
-                const errorMsg = await response.text();
-                console.error('Formspree error:', errorMsg);
-                alert('Terjadi kesalahan pengiriman. Harap periksa koneksi internet Anda atau coba lagi nanti.');
+                const responseText = await response.text();
+                let errorMessage = 'Error: ' + response.statusText;
+                
+                try {
+                    const json = JSON.parse(responseText);
+                    if (json && json.errors) {
+                        if (Array.isArray(json.errors) && json.errors[0]) {
+                            if (json.errors[0].detail) {
+                                errorMessage = json.errors[0].detail;
+                            } else {
+                                errorMessage = json.errors.join(', ');
+                            }
+                        } else if (json.errors) {
+                            errorMessage = json.errors;
+                        }
+                    }
+                } catch (e) {
+                    errorMessage = responseText || response.statusText;
+                }
+                
+                console.error('Formspree error:', errorMessage);
+                alert('HTTP Status: ' + statusCode + '\n' + 'Error: ' + errorMessage);
             }
         } catch (error) {
             console.error('Network error:', error);
